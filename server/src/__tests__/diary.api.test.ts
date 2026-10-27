@@ -1,0 +1,190 @@
+import request from 'supertest';
+import mongoose from 'mongoose';
+import {MongoMemoryServer} from 'mongodb-memory-server';
+import {app} from '../app';
+import {config} from '../core/config';
+
+let mongo: MongoMemoryServer;
+
+const AUTH = {Authorization: 'Bearer test'};
+const OTHER_USER = {...AUTH, 'x-test-user': 'auth0|other-user'};
+
+beforeAll(async () => {
+    mongo = await MongoMemoryServer.create();
+    await mongoose.connect(mongo.getUri());
+});
+
+afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+});
+
+describe('auth', () => {
+    it('rechaza pedidos sin token', async () => {
+        const res = await request(app).get('/food-diary/api/foods');
+        expect(res.status).toBe(401);
+    });
+});
+
+describe('plan de ejemplo', () => {
+    it('carga ingredientes, platos, dietas y deja activa la primera', async () => {
+        const res = await request(app).post('/food-diary/api/seed/sample-plan').set(AUTH);
+        expect(res.status).toBe(200);
+        expect(res.body.data).toEqual({foods: 52, dishes: 18, diets: 2});
+
+        const [diets, profile, dishes] = await Promise.all([
+            request(app).get('/food-diary/api/diets').set(AUTH),
+            request(app).get('/food-diary/api/profile').set(AUTH),
+            request(app).get('/food-diary/api/dishes').set(AUTH),
+        ]);
+        const volumen = diets.body.find(d => d.name === 'Volumen low FODMAP');
+        expect(profile.body.activeDietId).toBe(String(volumen._id));
+        expect(profile.body.targetWeight).toBe(70);
+        const dishIds = new Set(dishes.body.map(d => String(d._id)));
+        volumen.meals.forEach(meal => meal.options.forEach(id => expect(dishIds.has(id)).toBe(true)));
+    });
+
+    it('no se carga dos veces', async () => {
+        const res = await request(app).post('/food-diary/api/seed/sample-plan').set(AUTH);
+        expect(res.status).toBe(409);
+    });
+
+    it('no mezcla datos entre usuarios', async () => {
+        const res = await request(app).get('/food-diary/api/foods').set(OTHER_USER);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual([]);
+    });
+});
+
+describe('ingredientes', () => {
+    it('exige el peso de cada unidad cuando se mide por unidad', async () => {
+        const res = await request(app).post('/food-diary/api/foods').set(AUTH).send({name: 'Mandarina', unit: 'u'});
+        expect(res.status).toBe(400);
+    });
+
+    it('no deja editar el ingrediente de otro usuario', async () => {
+        const foods = await request(app).get('/food-diary/api/foods').set(AUTH);
+        const res = await request(app).patch(`/food-diary/api/foods/${foods.body[0]._id}`).set(OTHER_USER).send({name: 'Hackeado'});
+        expect(res.status).toBe(401);
+    });
+
+    it('sin clave de OpenAI la búsqueda de macros con IA responde 503', async () => {
+        const res = await request(app).get('/food-diary/api/foods/macros').query({q: 'arroz'}).set(AUTH);
+        expect(res.status).toBe(503);
+    });
+
+    it('normaliza las variantes que devuelve OpenAI', async () => {
+        config.openAi.apiKey = 'test-key';
+        const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+            choices: [{message: {content: JSON.stringify({results: [{name: 'Huevo entero', kcal: 143.4, p: 12.56, c: 0.7, g: 9.5, unitWeight: 50.4}]})}}],
+        })));
+        try {
+            const res = await request(app).get('/food-diary/api/foods/macros').query({q: 'huevo'}).set(AUTH);
+            expect(res.status).toBe(200);
+            expect(res.body).toEqual([{id: 'ai-0', name: 'Huevo entero', img: null, kcal: 143, p: 12.6, c: 0.7, g: 9.5, unitWeight: 50}]);
+        } finally {
+            fetchMock.mockRestore();
+            config.openAi.apiKey = undefined;
+        }
+    });
+
+    it('la foto con IA de un plato pide los ingredientes', async () => {
+        const res = await request(app).post('/food-diary/api/dishes/photo-ai').set(AUTH).send({name: 'Arroz con huevo', items: []});
+        expect(res.status).toBe(400);
+    });
+
+    it('genera la foto de un plato con sus ingredientes', async () => {
+        config.openAi.apiKey = 'test-key';
+        const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({data: [{b64_json: 'AAAA'}]})));
+        try {
+            const res = await request(app).post('/food-diary/api/dishes/photo-ai').set(AUTH)
+                .send({name: 'Arroz con huevo', items: [{name: 'Arroz blanco cocido', qty: 200, unit: 'g'}, {name: 'Huevo', qty: 2, unit: 'u'}]});
+            expect(res.status).toBe(200);
+            expect(res.body.photo).toBe('data:image/jpeg;base64,AAAA');
+            const prompt = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).prompt;
+            expect(prompt).toContain('200 g of Arroz blanco cocido');
+            expect(prompt).toContain('2 units of Huevo');
+        } finally {
+            fetchMock.mockRestore();
+            config.openAi.apiKey = undefined;
+        }
+    });
+});
+
+describe('diario', () => {
+    const entry = (foodId: string, overrides = {}) => ({
+        date: '2026-10-20', time: '14:10', occ: 'alm', dishId: null,
+        items: [{foodId, qty: 100}], note: '', ...overrides,
+    });
+
+    it('registrar de nuevo una comida del plan reemplaza a la anterior, un extra se suma', async () => {
+        const foods = await request(app).get('/food-diary/api/foods').set(AUTH);
+        const foodId = String(foods.body[0]._id);
+
+        await request(app).post('/food-diary/api/entries').set(AUTH).send(entry(foodId));
+        await request(app).post('/food-diary/api/entries').set(AUTH).send(entry(foodId, {time: '14:30'}));
+        await request(app).post('/food-diary/api/entries').set(AUTH).send(entry(foodId, {occ: 'extra', time: '16:00'}));
+        await request(app).post('/food-diary/api/entries').set(AUTH).send(entry(foodId, {occ: 'extra', time: '18:00'}));
+
+        const res = await request(app).get('/food-diary/api/diary?from=2026-10-20&to=2026-10-20').set(AUTH);
+        expect(res.status).toBe(200);
+        const lunches = res.body.entries.filter(e => e.occ === 'alm');
+        expect(lunches).toHaveLength(1);
+        expect(lunches[0].time).toBe('14:30');
+        expect(res.body.entries.filter(e => e.occ === 'extra')).toHaveLength(2);
+    });
+
+    it('guarda nota, hábitos y cambios de opción sin pisarse', async () => {
+        const dishes = await request(app).get('/food-diary/api/dishes').set(AUTH);
+        const dishId = String(dishes.body[0]._id);
+
+        await request(app).patch('/food-diary/api/days/2026-10-20').set(AUTH).send({habits: {cena: true}});
+        await request(app).patch('/food-diary/api/days/2026-10-20').set(AUTH).send({note: 'Buena digestión'});
+        await request(app).patch('/food-diary/api/days/2026-10-20').set(AUTH).send({habits: {picoteo: false}, overrides: {des: dishId}});
+
+        const res = await request(app).get('/food-diary/api/diary?from=2026-10-20&to=2026-10-20').set(AUTH);
+        expect(res.body.days).toEqual([{
+            userId: 'auth0|test-user', date: '2026-10-20', note: 'Buena digestión',
+            habits: {cena: true, picoteo: false}, overrides: {des: dishId},
+        }]);
+
+        await request(app).patch('/food-diary/api/days/2026-10-20').set(AUTH).send({overrides: {des: null}});
+        const cleared = await request(app).get('/food-diary/api/diary?from=2026-10-20&to=2026-10-20').set(AUTH);
+        expect(cleared.body.days[0].overrides).toEqual({});
+    });
+
+    it('rechaza rangos inválidos', async () => {
+        const res = await request(app).get('/food-diary/api/diary?from=2026-10-20&to=2026-10-01').set(AUTH);
+        expect(res.status).toBe(400);
+    });
+
+    it('lista los pesos ordenados', async () => {
+        await request(app).post('/food-diary/api/events').set(AUTH).send({date: '2026-10-21', time: '08:30', type: 'peso', title: 'Peso', value: '64,1', detail: ''});
+        await request(app).post('/food-diary/api/events').set(AUTH).send({date: '2026-10-19', time: '08:30', type: 'peso', title: 'Peso', value: '63,9', detail: ''});
+        const res = await request(app).get('/food-diary/api/events/weights').set(AUTH);
+        expect(res.body.map(e => e.value)).toEqual(['63,9', '64,1']);
+    });
+});
+
+describe('dietas', () => {
+    it('borrar un plato lo saca de las opciones de las dietas', async () => {
+        const dishes = await request(app).get('/food-diary/api/dishes').set(AUTH);
+        const dishId = String(dishes.body.find(d => d.code === 'D1')._id);
+        const res = await request(app).delete(`/food-diary/api/dishes/${dishId}`).set(AUTH);
+        expect(res.status).toBe(200);
+        const diets = await request(app).get('/food-diary/api/diets').set(AUTH);
+        diets.body.forEach(diet => diet.meals.forEach(meal => expect(meal.options).not.toContain(dishId)));
+    });
+
+    it('al borrar la dieta activa pasa a estar activa otra', async () => {
+        const profile = await request(app).get('/food-diary/api/profile').set(AUTH);
+        const res = await request(app).delete(`/food-diary/api/diets/${profile.body.activeDietId}`).set(AUTH);
+        expect(res.status).toBe(200);
+        const [after, diets] = await Promise.all([request(app).get('/food-diary/api/profile').set(AUTH), request(app).get('/food-diary/api/diets').set(AUTH)]);
+        expect(diets.body).toHaveLength(1);
+        expect(after.body.activeDietId).toBe(String(diets.body[0]._id));
+
+        const last = await request(app).delete(`/food-diary/api/diets/${diets.body[0]._id}`).set(AUTH);
+        expect(last.status).toBe(409);
+    });
+});

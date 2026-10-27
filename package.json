@@ -1,0 +1,23 @@
+{
+  "name": "diario-alimenticio",
+  "version": "1.0.0",
+  "description": "Diario alimenticio: registro de comidas contra la dieta activa, hábitos y progreso",
+  "main": "server/dist/app.js",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "install": "cd ./server && npm install --legacy-peer-deps && cd ../client && npm install --legacy-peer-deps && cd ../",
+    "dev": "concurrently -k -n server,client -c blue,green \"npm --prefix server run start:watch\" \"npm --prefix client run dev\"",
+    "build:all": "cd ./server && npm run build && cd ../client && npm run build && cd ../",
+    "start": "node server/dist/app.js",
+    "test": "cd ./server && npm test",
+    "docker:up": "docker compose --env-file .env.production up -d",
+    "deploy:docker": "docker compose --env-file .env.production build --no-cache && npm run docker:up"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}

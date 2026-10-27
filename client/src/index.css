@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+/* Consus v5 publica sus tokens y estilos base como CSS compilado. Va después del
+   preflight de Tailwind para que el bloque :root de los tokens gane. */
+@import "@consus/react-ui/styles.css";
+
+/* ---------------------------------------------------------------------------
+   Marca del diario.
+
+   v5 expone la paleta como una rampa `--consus-brand-{50..950}`: re-apuntarla
+   recolorea toda la librería (botones, nav, badges, anillos) en claro y oscuro.
+   Es la rampa verde del diseño, en OKLCH; `success` se corre a un verde azulado
+   para que "en la dieta" no se confunda con el color de marca.
+   --------------------------------------------------------------------------- */
+:root {
+    --consus-brand-50: oklch(0.975 0.022 150);
+    --consus-brand-100: oklch(0.945 0.045 150);
+    --consus-brand-200: oklch(0.895 0.075 150);
+    --consus-brand-300: oklch(0.83 0.105 150);
+    --consus-brand-400: oklch(0.74 0.135 150);
+    --consus-brand-500: oklch(0.65 0.145 150);
+    --consus-brand-600: oklch(0.57 0.135 151);
+    --consus-brand-700: oklch(0.5 0.12 152);
+    --consus-brand-800: oklch(0.42 0.1 154);
+    --consus-brand-900: oklch(0.35 0.08 156);
+    --consus-brand-950: oklch(0.25 0.06 158);
+
+    --consus-success-50: oklch(0.975 0.02 185);
+    --consus-success-100: oklch(0.94 0.045 185);
+    --consus-success-200: oklch(0.89 0.07 185);
+    --consus-success-300: oklch(0.82 0.095 185);
+    --consus-success-400: oklch(0.73 0.115 186);
+    --consus-success-500: oklch(0.64 0.12 187);
+    --consus-success-600: oklch(0.56 0.11 188);
+    --consus-success-700: oklch(0.49 0.095 189);
+    --consus-success-800: oklch(0.42 0.08 190);
+    --consus-success-900: oklch(0.35 0.065 191);
+    --consus-success-950: oklch(0.25 0.05 192);
+}
+
+:root:not([data-theme="dark"]) {
+    --consus-bg-canvas: oklch(0.975 0.006 150);
+}
+
+/* ---------------------------------------------------------------------------
+   Tokens Consus -> utilidades Tailwind (mismo mapeo que stockear).
+
+   Todo es `var(--consus-*)`: utilidades y componentes de la librería resuelven al
+   mismo valor y siguen el esquema de color.
+   --------------------------------------------------------------------------- */
+@theme inline {
+    --spacing-xxs: var(--consus-space-1);
+    --spacing-xs: var(--consus-space-2);
+    --spacing-sm: var(--consus-space-3);
+    --spacing-md: var(--consus-space-4);
+    --spacing-lg: var(--consus-space-5);
+    --spacing-xlg: var(--consus-space-6);
+    --spacing-x1: var(--consus-space-7);
+    --spacing-x2: var(--consus-space-8);
+    --spacing-x3: var(--consus-space-9);
+    --spacing-x4: var(--consus-space-10);
+
+    --color-canvas: var(--consus-bg-canvas);
+    --color-surface: var(--consus-bg-surface);
+    --color-surface-raised: var(--consus-bg-surface-raised);
+    --color-surface-sunken: var(--consus-bg-surface-sunken);
+
+    --color-fg: var(--consus-fg-default);
+    --color-fg-muted: var(--consus-fg-muted);
+    --color-fg-subtle: var(--consus-fg-subtle);
+    --color-fg-on-solid: var(--consus-fg-on-solid);
+
+    --color-line: var(--consus-border-default);
+    --color-line-muted: var(--consus-border-muted);
+    --color-line-strong: var(--consus-border-strong);
+
+    --color-brand: var(--consus-bg-brand-solid);
+    --color-brand-soft: var(--consus-bg-brand-soft);
+    --color-brand-fg: var(--consus-fg-brand);
+    --color-brand-line: var(--consus-border-brand);
+
+    --color-success: var(--consus-bg-success-solid);
+    --color-success-soft: var(--consus-bg-success-soft);
+    --color-success-fg: var(--consus-fg-success);
+
+    --color-danger: var(--consus-bg-danger-solid);
+    --color-danger-soft: var(--consus-bg-danger-soft);
+    --color-danger-fg: var(--consus-fg-danger);
+
+    --color-warning: var(--consus-bg-warning-solid);
+    --color-warning-soft: var(--consus-bg-warning-soft);
+    --color-warning-fg: var(--consus-fg-warning);
+    --color-warning-line: var(--consus-border-warning);
+
+    --color-info: var(--consus-bg-info-solid);
+    --color-info-soft: var(--consus-bg-info-soft);
+    --color-info-fg: var(--consus-fg-info);
+
+    --color-neutral-soft: var(--consus-bg-neutral-soft);
+
+    --radius-sm: var(--consus-radius-sm);
+    --radius-md: var(--consus-radius-md);
+    --radius-lg: var(--consus-radius-lg);
+    --radius-xl: var(--consus-radius-xl);
+    --radius-full: var(--consus-radius-full);
+
+    --font-sans: var(--consus-font-sans);
+
+    --shadow-1: var(--consus-shadow-1);
+    --shadow-2: var(--consus-shadow-2);
+}
+
+body {
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--consus-bg-canvas);
+    color: var(--consus-fg-default);
+    font-family: 'Nunito Sans', var(--consus-font-sans), sans-serif;
+}
+
+/* Los inputs nativos de fecha y hora (los de Consus no tienen equivalente de
+   hora) con el mismo chrome que un control de la librería. */
+.native-control {
+    box-sizing: border-box;
+    padding: 0 10px;
+    border: 1px solid var(--consus-border-default);
+    border-radius: var(--consus-radius-md);
+    background: var(--consus-bg-surface);
+    color: var(--consus-fg-default);
+    font: inherit;
+}
