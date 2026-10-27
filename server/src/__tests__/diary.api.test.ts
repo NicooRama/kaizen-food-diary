@@ -218,7 +218,7 @@ describe('fotos en consus-storage', () => {
         const [url, init] = uploads()[0];
         expect(String(url)).toBe('https://storage.test/api/storage/files/base64');
         expect((init?.headers as any)['x-api-key']).toBe('storage-key');
-        expect(JSON.parse(String(init?.body))).toMatchObject({data: 'data:image/jpeg;base64,AAAA', path: 'DiarioAlimenticio/Foods'});
+        expect(JSON.parse(String(init?.body))).toMatchObject({data: 'data:image/jpeg;base64,AAAA', path: 'FoodDiary/Foods'});
     });
 
     it('sube por link una foto externa de un plato', async () => {
@@ -228,7 +228,7 @@ describe('fotos en consus-storage', () => {
         expect(res.body.data.photo).toBe(stored(res.body.data._id));
         const [url, init] = uploads()[0];
         expect(String(url)).toBe('https://storage.test/api/storage/files');
-        expect(JSON.parse(String(init?.body))).toMatchObject({url: 'https://encrypted-tbn0.gstatic.com/images?q=x', path: 'DiarioAlimenticio/Dishes'});
+        expect(JSON.parse(String(init?.body))).toMatchObject({url: 'https://encrypted-tbn0.gstatic.com/images?q=x', path: 'FoodDiary/Dishes'});
     });
 
     it('no vuelve a subir la foto si no cambió', async () => {

@@ -5,7 +5,7 @@ import {config} from "../core/config";
  * stockear. Las fotos se suben ahí y en Mongo queda solo el link.
  */
 
-const ROOT = 'DiarioAlimenticio';
+const ROOT = 'FoodDiary';
 
 export const storageFolders = {
     foods: `${ROOT}/Foods`,
