@@ -14,7 +14,7 @@ const base = '/food-diary/'
  */
 const manifestForPlugin: Partial<VitePWAOptions> = {
   registerType: "autoUpdate",
-  includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png"],
+  includeAssets: ["favicon.svg", "favicon.ico", "apple-touch-icon-180x180.png"],
   workbox: {
     maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
     navigateFallback: "index.html",
@@ -25,7 +25,7 @@ const manifestForPlugin: Partial<VitePWAOptions> = {
     short_name: "Mi diario",
     description: "Registrá lo que comés contra tu dieta, tus hábitos y tu progreso.",
     lang: "es-AR",
-    /* Generados desde public/logo-src/ con `npm run icons`. La maskable no tiene
+    /* Generados desde client/icons/ con `npm run icons`. La maskable no tiene
        esquinas redondeadas: el sistema le aplica su propia forma. */
     icons: [
       {src: "pwa-192x192.png", sizes: "192x192", type: "image/png", purpose: "any"},

@@ -13,12 +13,7 @@ import {useActiveDiet} from '../diets/diet.hooks';
 import {weekAverage} from '../progress/progress.utils';
 import {addDays, mondayOf, todayIso} from '../shared/date.utils';
 import {kg, num} from '../shared/format.utils';
-
-const DiarioLogo = () => (
-    <div aria-hidden className={'flex size-[32px] flex-shrink-0 items-center justify-center rounded-[var(--consus-radius-md)] bg-brand text-[14px] font-bold text-fg-on-solid'}>
-        Dn
-    </div>
-);
+import {DiarioLogo} from '../shared/components/DiarioLogo';
 
 /* La mini tarjeta de objetivo del pie: el promedio de esta semana (o de la
    anterior) contra el peso objetivo. */

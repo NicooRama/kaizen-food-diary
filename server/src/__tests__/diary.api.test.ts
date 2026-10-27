@@ -188,3 +188,61 @@ describe('dietas', () => {
         expect(last.status).toBe(409);
     });
 });
+
+describe('fotos en consus-storage', () => {
+    const FOOD = {name: 'Manzana', unit: 'g', kcal: 52};
+    const stored = (name: string) => `https://storage.test/${name}`;
+    let fetchMock: jest.SpyInstance;
+
+    beforeEach(() => {
+        config.storageApi.url = 'https://storage.test';
+        config.storageApi.apiKey = 'storage-key';
+        fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+            const body = JSON.parse(String(init?.body));
+            return new Response(JSON.stringify(String(url).endsWith('/folders') ? {result: 'CREATED'} : {previewLink: stored(body.name)}));
+        });
+    });
+
+    afterEach(() => {
+        fetchMock.mockRestore();
+        config.storageApi.url = undefined;
+        config.storageApi.apiKey = undefined;
+    });
+
+    const uploads = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/storage/files'));
+
+    it('sube la foto de un ingrediente nuevo y guarda el link, con el id del documento como nombre', async () => {
+        const res = await request(app).post('/food-diary/api/foods').set(AUTH).send({...FOOD, photo: 'data:image/jpeg;base64,AAAA'});
+        expect(res.status).toBe(200);
+        expect(res.body.data.photo).toBe(stored(res.body.data._id));
+        const [url, init] = uploads()[0];
+        expect(String(url)).toBe('https://storage.test/api/storage/files/base64');
+        expect((init?.headers as any)['x-api-key']).toBe('storage-key');
+        expect(JSON.parse(String(init?.body))).toMatchObject({data: 'data:image/jpeg;base64,AAAA', path: 'DiarioAlimenticio/Foods'});
+    });
+
+    it('sube por link una foto externa de un plato', async () => {
+        const res = await request(app).post('/food-diary/api/dishes').set(AUTH)
+            .send({name: 'Ensalada', occ: 'alm', items: [], photo: 'https://encrypted-tbn0.gstatic.com/images?q=x'});
+        expect(res.status).toBe(200);
+        expect(res.body.data.photo).toBe(stored(res.body.data._id));
+        const [url, init] = uploads()[0];
+        expect(String(url)).toBe('https://storage.test/api/storage/files');
+        expect(JSON.parse(String(init?.body))).toMatchObject({url: 'https://encrypted-tbn0.gstatic.com/images?q=x', path: 'DiarioAlimenticio/Dishes'});
+    });
+
+    it('no vuelve a subir la foto si no cambió', async () => {
+        const created = await request(app).post('/food-diary/api/foods').set(AUTH).send({...FOOD, photo: 'data:image/jpeg;base64,AAAA'});
+        fetchMock.mockClear();
+        const res = await request(app).patch(`/food-diary/api/foods/${created.body.data._id}`).set(AUTH).send({kcal: 60, photo: created.body.data.photo});
+        expect(res.status).toBe(200);
+        expect(uploads()).toHaveLength(0);
+    });
+
+    it('si consus-storage falla, guarda la foto como vino', async () => {
+        fetchMock.mockResolvedValue(new Response(JSON.stringify({message: 'caído'}), {status: 500}));
+        const res = await request(app).post('/food-diary/api/foods').set(AUTH).send({...FOOD, photo: 'data:image/jpeg;base64,AAAA'});
+        expect(res.status).toBe(200);
+        expect(res.body.data.photo).toBe('data:image/jpeg;base64,AAAA');
+    });
+});

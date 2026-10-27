@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- El mismo logo que icon.svg, simplificado para 16-32 px: sin el borde del
+       plato ni las nervaduras chicas, y la hoja más grande. -->
+  <rect width="512" height="512" rx="120" fill="#2f9a5b"/>
+  <circle cx="256" cy="256" r="196" fill="#fff"/>
+  <g transform="rotate(20 256 256)">
+    <path d="M256 388 L256 418" stroke="#2f9a5b" stroke-width="26" stroke-linecap="round"/>
+    <path d="M256 388 C138 340 136 186 256 96 C376 186 374 340 256 388 Z" fill="#2f9a5b"/>
+    <path d="M256 366 L256 160" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>

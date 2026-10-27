@@ -18,6 +18,11 @@ export const config = {
     mongoUri: process.env.MONGO_URI,
     logPath: process.env.LOG_PATH,
     serpApiKey: process.env.SERPAPI_API_KEY,
+    /** consus-storage: donde se guardan las fotos (el mismo servicio que stockear). */
+    storageApi: {
+        url: process.env.STORAGE_API_URL,
+        apiKey: process.env.STORAGE_API_KEY,
+    },
     openAi: {
         apiKey: process.env.OPENAI_API_KEY,
         model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
