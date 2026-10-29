@@ -36,6 +36,8 @@ const manifestForPlugin: Partial<VitePWAOptions> = {
     theme_color: "#2f9a5b",
     background_color: "#f5f8f5",
     display: "standalone",
+    /* Identidad propia: comparte host con otras PWAs (cada una bajo su prefijo). */
+    id: base,
     scope: base,
     start_url: `${base}hoy`,
     orientation: "any",

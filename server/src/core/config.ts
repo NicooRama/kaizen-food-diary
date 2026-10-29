@@ -28,6 +28,8 @@ export const config = {
         model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
         imageModel: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2',
     },
+    /** Los `sub` de Auth0 que pueden editar la información compartida, separados por coma. */
+    adminUserIds: (process.env.ADMIN_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean),
     auth0: {
         domain: process.env.AUTH0_DOMAIN,
         clientId: process.env.AUTH0_CLIENT_ID,

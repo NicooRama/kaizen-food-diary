@@ -246,3 +246,76 @@ describe('fotos en consus-storage', () => {
         expect(res.body.data.photo).toBe('data:image/jpeg;base64,AAAA');
     });
 });
+
+describe('verduras', () => {
+    it('carga las iniciales una sola vez y las devuelve ordenadas', async () => {
+        const {seedVegetables, INITIAL_VEGETABLES} = await import('../vegetables/vegetable.seed');
+        expect(await seedVegetables()).toBe(INITIAL_VEGETABLES.length);
+        expect(await seedVegetables()).toBe(0);
+
+        const res = await request(app).get('/food-diary/api/vegetables').set(OTHER_USER);
+        expect(res.status).toBe(200);
+        expect(res.body).toHaveLength(INITIAL_VEGETABLES.length);
+        expect(res.body[0].name).toBe('Ajo (por diente)');
+        expect(res.body.find(v => v.name === 'Papa')).toMatchObject({avg: 170, places: ['alacena'], maxTime: '1–2 semanas'});
+    });
+
+    it('rechaza pedidos sin token', async () => {
+        const res = await request(app).get('/food-diary/api/vegetables');
+        expect(res.status).toBe(401);
+    });
+});
+
+describe('alta, edición y baja de verduras', () => {
+    const URL = '/food-diary/api/vegetables';
+    const BERENJENA = {name: 'Berenjena', avg: 300, large: 400, small: 200, places: ['heladera'], method: 'Heladera, sin lavar.', maxTime: '1 semana', maxDays: 7};
+
+    it('crea, edita y borra una verdura', async () => {
+        const created = await request(app).post(URL).set(AUTH).send(BERENJENA);
+        expect(created.status).toBe(200);
+        const id = created.body.data._id;
+
+        const updated = await request(app).patch(`${URL}/${id}`).set(AUTH).send({avg: 280, places: ['heladera', 'alacena']});
+        expect(updated.status).toBe(200);
+        expect(updated.body.data).toMatchObject({avg: 280, places: ['heladera', 'alacena'], name: 'Berenjena'});
+
+        const removed = await request(app).delete(`${URL}/${id}`).set(AUTH);
+        expect(removed.status).toBe(200);
+        const list = await request(app).get(URL).set(AUTH);
+        expect(list.body.some(v => v.name === 'Berenjena')).toBe(false);
+    });
+
+    it('exige los pesos y al menos un lugar', async () => {
+        const res = await request(app).post(URL).set(AUTH).send({...BERENJENA, places: [], avg: undefined});
+        expect(res.status).toBe(400);
+    });
+
+    it('no deja repetir el nombre', async () => {
+        const res = await request(app).post(URL).set(AUTH).send({...BERENJENA, name: 'Papa'});
+        expect(res.status).toBe(409);
+    });
+
+    it('solo un administrador puede crear, editar o borrar', async () => {
+        const list = await request(app).get(URL).set(OTHER_USER);
+        expect(list.status).toBe(200);
+        const papa = list.body.find(v => v.name === 'Papa');
+
+        const [created, updated, removed] = await Promise.all([
+            request(app).post(URL).set(OTHER_USER).send(BERENJENA),
+            request(app).patch(`${URL}/${papa._id}`).set(OTHER_USER).send({avg: 1}),
+            request(app).delete(`${URL}/${papa._id}`).set(OTHER_USER),
+        ]);
+        expect([created.status, updated.status, removed.status]).toEqual([403, 403, 403]);
+        const after = await request(app).get(URL).set(OTHER_USER);
+        expect(after.body.find(v => v.name === 'Papa').avg).toBe(170);
+    });
+
+    it('el perfil dice si el usuario es administrador', async () => {
+        const [admin, other] = await Promise.all([
+            request(app).get('/food-diary/api/profile').set(AUTH),
+            request(app).get('/food-diary/api/profile').set(OTHER_USER),
+        ]);
+        expect(admin.body.isAdmin).toBe(true);
+        expect(other.body.isAdmin).toBe(false);
+    });
+});

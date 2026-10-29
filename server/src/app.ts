@@ -24,6 +24,8 @@ import {dayRouter} from "./days/day.router";
 import {diaryRouter} from "./diary/diary.router";
 import {profileRouter} from "./profile/profile.router";
 import {seedRouter} from "./seed/seed.router";
+import {vegetableRouter} from "./vegetables/vegetable.router";
+import {seedVegetables} from "./vegetables/vegetable.seed";
 
 export const app = express();
 
@@ -47,6 +49,7 @@ api.use('/days', dayRouter);
 api.use('/diary', diaryRouter);
 api.use('/profile', profileRouter);
 api.use('/seed', seedRouter);
+api.use('/vegetables', vegetableRouter);
 api.get("/health", (_, res) => {
     res.json({status: "UP"})
 });
@@ -66,7 +69,8 @@ app.use(createDiarioErrorHandler(logger));
 
 if (config.env !== 'jest') {
     uncaughtExceptionHandler(logger);
-    connectToMongo();
+    connectToMongo().then(connection => connection && seedVegetables())
+        .catch(error => logger.error('No se pudieron cargar las verduras iniciales', {error}));
     app.listen(config.port, () => {
         logger.info(`App listening in port: ${config.port}`, {
             action: 'SERVER_START',

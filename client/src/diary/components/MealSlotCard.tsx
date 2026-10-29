@@ -8,6 +8,7 @@ import {calc, ingredientsLine} from "../../foods/food.utils";
 import {fmt} from "../../shared/format.utils";
 import {tint} from "../../shared/intent.utils";
 import {CodeTile} from "../../shared/components/CodeTile";
+import {MealDetailModal} from "./MealDetailModal";
 
 interface Props {
     meal: DietMeal;
@@ -30,6 +31,7 @@ interface Props {
  */
 export const MealSlotCard = ({meal, label, entry, status, plannedId, ctx, onRegister, onPickOption}: Props) => {
     const [swapOpen, setSwapOpen] = useState(false);
+    const [detailOpen, setDetailOpen] = useState(false);
     const {food, dish} = ctx;
     const t = tint(meal.intent);
     const shown = entry ? dish(entry.dishId) : dish(plannedId);
@@ -41,7 +43,15 @@ export const MealSlotCard = ({meal, label, entry, status, plannedId, ctx, onRegi
     return (
         <Card padding={'md'} elevation={1} radius={'lg'}>
             <div className={'flex flex-col gap-[var(--consus-space-4)]'}>
-                <div className={'flex items-start gap-[var(--consus-space-4)]'}>
+                {/* El encabezado abre el detalle; los botones de abajo quedan afuera para no disparar las dos cosas. */}
+                <div role={'button'} tabIndex={0} aria-label={'Ver detalle de ' + label} onClick={() => setDetailOpen(true)}
+                     onKeyDown={e => {
+                         if (e.key === 'Enter' || e.key === ' ') {
+                             e.preventDefault();
+                             setDetailOpen(true);
+                         }
+                     }}
+                     className={'-m-[var(--consus-space-2)] flex cursor-pointer items-start gap-[var(--consus-space-4)] rounded-[var(--consus-radius-lg)] p-[var(--consus-space-2)] hover:bg-surface-sunken'}>
                     <CodeTile code={shown ? shown.code : '—'} photo={shown?.photo} intent={meal.intent} size={84} fontSize={26}
                               className={'rounded-[var(--consus-radius-lg)]'}/>
                     <div className={'flex min-w-0 flex-1 flex-col gap-[var(--consus-space-1)]'}>
@@ -102,6 +112,10 @@ export const MealSlotCard = ({meal, label, entry, status, plannedId, ctx, onRegi
                     </div>
                 )}
             </div>
+            {detailOpen && (
+                <MealDetailModal meal={meal} label={label} entry={entry} status={status} shown={shown} items={items} ctx={ctx}
+                                 onRegister={onRegister} onClose={() => setDetailOpen(false)}/>
+            )}
         </Card>
     );
 };

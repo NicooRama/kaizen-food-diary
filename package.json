@@ -13,11 +13,13 @@
     "start": "node server/dist/app.js",
     "test": "cd ./server && npm test",
     "docker:up": "docker compose --env-file .env.production up -d",
-    "deploy:docker": "docker compose --env-file .env.production build --no-cache && npm run docker:up"
+    "deploy:docker": "docker compose --env-file .env.production build --no-cache && npm run docker:up",
+    "deploy:remote": "node deploy-remote.js"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "concurrently": "^10.0.6"
+    "concurrently": "^10.0.6",
+    "ssh2": "^1.17.0"
   }
 }

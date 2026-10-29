@@ -1,7 +1,7 @@
 import React, {useCallback, useMemo} from 'react';
 import {Link} from 'react-router-dom';
 import {AppSidebar, Button, fontAwesomeToIcon, Meter, SidebarNavSection, Text, useActiveSidebarButton} from '@consus/react-ui';
-import {faBowlFood, faCalendarDay, faCarrot, faChartLine, faClipboardList} from '@fortawesome/free-solid-svg-icons';
+import {faBowlFood, faCalendarDay, faCarrot, faChartLine, faClipboardList, faLeaf} from '@fortawesome/free-solid-svg-icons';
 import {setAuthorizationHeader} from './axios';
 import {useAuth0InitializeSession} from '../authentication/auth0Session.hooks';
 import {useIsAuthenticationLoading, useLoggedIn, useUserData} from '../authentication/authentication.hooks';
@@ -59,9 +59,9 @@ const SidebarFooter = () => {
 };
 
 /**
- * El menú del diario. Dos grupos, como en el diseño: "Diario" es lo de todos los
- * días (registrar y mirar cómo vas) y "Mi plan" es lo que se arma una vez y se
- * ajusta de a poco.
+ * El menú del diario. "Diario" es lo de todos los días (registrar y mirar cómo
+ * vas), "Mi plan" es lo que se arma una vez y se ajusta de a poco, e
+ * "Información" son guías de consulta que no dependen del plan.
  */
 export const DiarioSidebar = ({children}: React.PropsWithChildren) => {
     const isLoggedIn = useLoggedIn();
@@ -86,6 +86,13 @@ export const DiarioSidebar = ({children}: React.PropsWithChildren) => {
                 {id: 'dietas', to: '/dietas', label: 'Dietas', icon: fontAwesomeToIcon(faClipboardList)},
                 {id: 'platos', to: '/platos', label: 'Platos', icon: fontAwesomeToIcon(faBowlFood)},
                 {id: 'ingredientes', to: '/ingredientes', label: 'Ingredientes', icon: fontAwesomeToIcon(faCarrot)},
+            ],
+        },
+        {
+            id: 'info',
+            title: 'Información',
+            items: [
+                {id: 'verduras', to: '/informacion/verduras', label: 'Verduras', icon: fontAwesomeToIcon(faLeaf)},
             ],
         },
     ], [isLoggedIn]);

@@ -50,3 +50,5 @@ Toda la app se sirve bajo `/food-diary/` (la `base` de Vite y `config.basePath` 
 ## Producción
 
 `npm run build:all && npm start` (el server sirve `client/dist`), o Docker: copiar `.env.production.example` a `.env.production` y `npm run deploy:docker`.
+
+Deploy en el server (como stockear): `npm run deploy:remote -- <password>` entra por SSH a `consus@192.168.1.38`, hace `git pull origin master` en `~/Projects/food-diary` y corre `npm run deploy:docker` ahí. También acepta `SSH_PASSWORD=<password>` y nombres de servicio (`app`) para redeployar solo esos.
