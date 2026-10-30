@@ -17,4 +17,5 @@ export interface Vegetable {
     maxTime: string;
     /* Lo que dura en el lugar principal, para ordenar y filtrar por duración. */
     maxDays: number;
+    photo?: string | null;
 }

@@ -310,6 +310,15 @@ describe('alta, edición y baja de verduras', () => {
         expect(after.body.find(v => v.name === 'Papa').avg).toBe(170);
     });
 
+    it('guarda la foto de una verdura', async () => {
+        const list = await request(app).get(URL).set(AUTH);
+        const papa = list.body.find(v => v.name === 'Papa');
+        const photo = 'data:image/jpeg;base64,AAAA';
+        const res = await request(app).patch(`${URL}/${papa._id}`).set(AUTH).send({photo});
+        expect(res.status).toBe(200);
+        expect(res.body.data.photo).toBe(photo);
+    });
+
     it('el perfil dice si el usuario es administrador', async () => {
         const [admin, other] = await Promise.all([
             request(app).get('/food-diary/api/profile').set(AUTH),

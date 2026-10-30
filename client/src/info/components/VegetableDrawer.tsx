@@ -4,6 +4,10 @@ import {StoragePlace, Vegetable} from "../vegetable.interface";
 import {STORAGE_PLACES} from "../vegetable.constants";
 import {useSaveVegetable} from "../vegetable.hooks";
 import {num} from "../../shared/format.utils";
+import {PhotoDrop} from "../../shared/components/PhotoDrop";
+import {PhotoSearch} from "../../shared/components/PhotoSearch";
+import {AiPhotoButton} from "../../shared/components/AiPhotoButton";
+import {generateFoodPhoto} from "../../shared/ai.photo";
 
 interface Props {
     /** La verdura a editar, o `null` para crear una nueva. */
@@ -20,6 +24,7 @@ interface VegetableForm {
     method: string;
     maxTime: string;
     maxDays: string;
+    photo: string | null;
 }
 
 const text = (v?: number) => v ? String(v) : '';
@@ -31,6 +36,7 @@ export const VegetableDrawer = ({vegetable, onClose}: Props) => {
     const [f, setF] = useState<VegetableForm>({
         name: vegetable?.name || '', avg: text(vegetable?.avg), large: text(vegetable?.large), small: text(vegetable?.small),
         places: vegetable?.places || [], method: vegetable?.method || '', maxTime: vegetable?.maxTime || '', maxDays: text(vegetable?.maxDays),
+        photo: vegetable?.photo || null,
     });
     const [touched, setTouched] = useState(false);
     const save = useSaveVegetable();
@@ -55,7 +61,7 @@ export const VegetableDrawer = ({vegetable, onClose}: Props) => {
             id: vegetable?._id,
             vegetable: {
                 name: f.name.trim(), avg: num(f.avg), large: num(f.large), small: num(f.small), places: f.places,
-                method: f.method.trim(), maxTime: f.maxTime.trim(), maxDays: Math.round(num(f.maxDays)),
+                method: f.method.trim(), maxTime: f.maxTime.trim(), maxDays: Math.round(num(f.maxDays)), photo: f.photo,
             },
         });
         onClose();
@@ -68,6 +74,24 @@ export const VegetableDrawer = ({vegetable, onClose}: Props) => {
                     <Button intent={'brand'} loading={save.isPending} onClick={onSave}>{isNew ? 'Crear verdura' : 'Guardar'}</Button>
                 </div>}>
             <div className={'flex flex-col gap-[var(--consus-space-5)]'}>
+                {/* Igual que en los ingredientes: subirla, buscarla en Google o generarla con IA. */}
+                <div className={'flex items-center gap-[var(--consus-space-4)]'}>
+                    <PhotoDrop label={'Foto de la verdura'} onPhoto={photo => set({photo})}
+                               className={'flex size-[112px] flex-shrink-0 cursor-pointer items-center justify-center rounded-[var(--consus-radius-lg)] border border-dashed border-line bg-surface-sunken text-center'}
+                               style={f.photo ? {backgroundImage: `url("${f.photo}")`, backgroundSize: 'cover', backgroundPosition: 'center'} : undefined}>
+                        {!f.photo && <Text size={'xxs'} color={'subtle'}>Arrastrá una foto acá</Text>}
+                    </PhotoDrop>
+                    <div className={'flex flex-col items-start gap-[var(--consus-space-2)]'}>
+                        {f.photo && <Button size={'sm'} variant={'link'} intent={'danger'} onClick={() => set({photo: null})}>Quitar foto</Button>}
+                        <Text size={'xxs'} color={'subtle'}>JPG o PNG. Se recorta en cuadrado.</Text>
+                        <AiPhotoButton generate={f.name.trim() ? () => generateFoodPhoto(f.name.trim()) : null}
+                                       missingHint={'Escribí el nombre de la verdura primero.'} onPhoto={photo => set({photo})}/>
+                    </div>
+                </div>
+
+                <PhotoSearch initialQuery={vegetable?.name || ''} fallbackQuery={f.name} selected={f.photo}
+                             onPick={photo => set({photo})} placeholder={'Nombre de la verdura…'}/>
+
                 <Input label={'Nombre'} value={f.name} placeholder={'Ej.: Berenjena'} errorText={show(errors.name)}
                        onTextChange={name => set({name})}/>
 

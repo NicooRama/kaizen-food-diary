@@ -64,6 +64,26 @@ export const INITIAL_VEGETABLES: Vegetable[] = [
         method: 'Cabeza entera en un lugar seco y ventilado, fuera de la heladera.',
         maxTime: '3–6 meses con la cabeza entera, ~10 días con los dientes sueltos',
     },
+    {
+        name: 'Frutillas (por unidad)', avg: 12, large: 20, small: 7, places: ['heladera'], maxDays: 3,
+        method: 'Heladera, sin lavar y con el cabito, en un recipiente con papel absorbente. Lavarlas recién antes de comerlas.',
+        maxTime: '2–3 días',
+    },
+    {
+        name: 'Arándanos (por unidad)', avg: 2, large: 3, small: 1, places: ['heladera'], maxDays: 10,
+        method: 'Heladera, sin lavar, en su envase o en un recipiente ventilado. Descartar los blandos para que no arruinen al resto.',
+        maxTime: '1–2 semanas',
+    },
+    {
+        name: 'Naranja', avg: 180, large: 250, small: 130, places: ['alacena', 'heladera'], maxDays: 28,
+        method: 'A temperatura ambiente si se come en pocos días. Para que dure más, en la heladera, suelta y sin bolsa cerrada.',
+        maxTime: '1 semana a temperatura ambiente, 3–4 semanas en la heladera',
+    },
+    {
+        name: 'Kiwi', avg: 75, large: 100, small: 55, places: ['alacena', 'heladera'], maxDays: 14,
+        method: 'A temperatura ambiente hasta que ceda un poco al apretarlo. Ya maduro, en la heladera, lejos de las manzanas.',
+        maxTime: '3–5 días maduro a temperatura ambiente, 1–2 semanas en la heladera',
+    },
 ];
 
 export const seedVegetables = async () => {

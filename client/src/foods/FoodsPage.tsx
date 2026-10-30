@@ -4,7 +4,7 @@ import {useCreateFoods, useFoods, useRemoveFood} from "./food.hooks";
 import {Fodmap, Food, FoodUnit} from "./food.interface";
 import {FOD, isIncomplete, missingWeight, parseQuick, perLabel, QuickFood, UNIT_OPTIONS} from "./food.utils";
 import {FoodDrawer} from "./components/FoodDrawer";
-import {fmt, norm} from "../shared/format.utils";
+import {decimal, fmt, norm} from "../shared/format.utils";
 import {PageHeader} from "../shared/components/PageHeader";
 import {fullWidthSearch} from "../shared/intent.utils";
 
@@ -44,7 +44,7 @@ export const FoodsPage = () => {
         : exists
             ? `Ya tenés «${exists.name}» en tu despensa.`
             : `Enter abre «${parsed.name}» para completar foto y valores · `
-            + (isIncomplete(parsed) ? 'sin valores por ahora' : `${fmt(parsed.kcal)} kcal, P ${parsed.p} · C ${parsed.c} · G ${parsed.g} g`)
+            + (isIncomplete(parsed) ? 'sin valores por ahora' : `${fmt(parsed.kcal)} kcal, P ${decimal(parsed.p)} · C ${decimal(parsed.c)} · G ${decimal(parsed.g)} g`)
             + ' ' + perLabel({unit: parsed.unit}) + '.';
 
     return (
@@ -132,7 +132,7 @@ export const FoodsPage = () => {
                                         </div>
                                         <Text size={'xs'} color={'subtle'}>{perLabel(f)}</Text>
                                         <Text size={'sm'}>{incomplete ? '—' : fmt(f.kcal) + ' kcal'}</Text>
-                                        <Text size={'xs'} color={'muted'}>{incomplete ? 'Completá los valores' : `P ${f.p} · C ${f.c} · G ${f.g} g`}</Text>
+                                        <Text size={'xs'} color={'muted'}>{incomplete ? 'Completá los valores' : `P ${decimal(f.p)} · C ${decimal(f.c)} · G ${decimal(f.g)} g`}</Text>
                                         <div className={'flex gap-[var(--consus-space-1)]'}>
                                             <Button size={'sm'} variant={'ghost'} intent={'neutral'} onClick={() => setEditing(f)}>Editar</Button>
                                             <Button size={'sm'} variant={'ghost'} intent={'danger'} onClick={() => removeFood.mutate(f._id)}>Quitar</Button>

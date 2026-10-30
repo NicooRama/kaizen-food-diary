@@ -10,6 +10,7 @@ const ROOT = 'FoodDiary';
 export const storageFolders = {
     foods: `${ROOT}/Foods`,
     dishes: `${ROOT}/Dishes`,
+    vegetables: `${ROOT}/Vegetables`,
 };
 
 const post = async (path: string, body: object) => {

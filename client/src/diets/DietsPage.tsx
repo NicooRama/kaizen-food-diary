@@ -7,7 +7,7 @@ import {DietEditor} from "./components/DietEditor";
 import {useSaveProfile} from "../profile/profile.hooks";
 import {DISH_CATS} from "../dishes/dish.constants";
 import {PageHeader} from "../shared/components/PageHeader";
-import {fmt} from "../shared/format.utils";
+import {decimal, fmt} from "../shared/format.utils";
 
 export const DietsPage = () => {
     const [diets, isLoading] = useDiets();
@@ -62,7 +62,7 @@ export const DietsPage = () => {
                                         <Text size={'xlg'} weight={'bold'}>{fmt(dt.goals.kcal)}</Text>
                                         <Text size={'xs'} color={'subtle'}>kcal por día</Text>
                                     </div>
-                                    <Text size={'xs'} color={'muted'}>P {dt.goals.p} g · C {dt.goals.c} g · G {dt.goals.g} g</Text>
+                                    <Text size={'xs'} color={'muted'}>P {decimal(dt.goals.p)} g · C {decimal(dt.goals.c)} g · G {decimal(dt.goals.g)} g</Text>
                                     <div className={'mt-auto flex flex-wrap items-center justify-between gap-[var(--consus-space-2)] border-t border-line-muted pt-[var(--consus-space-3)]'}>
                                         <Text size={'xxs'} color={'subtle'}>{dt.meals.length} comidas · {nOptions} opciones</Text>
                                         {!isActive && (

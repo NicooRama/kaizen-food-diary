@@ -1,6 +1,7 @@
 import {useMemo, useState} from "react";
+import {useNavigate} from "react-router-dom";
 import type {ColumnDef} from "@tanstack/react-table";
-import {Badge, Button, Card, ChipGroup, Modal, SegmentedControl, Table, TableToolbar, Text, ToggleChip, useDataTable} from "@consus/react-ui";
+import {Avatar, Badge, Button, Card, ChipGroup, Modal, SegmentedControl, Table, TableToolbar, Text, ToggleChip, useDataTable} from "@consus/react-ui";
 import {StoragePlace, Vegetable} from "./vegetable.interface";
 import {DURATION_OPTIONS, DurationFilter, matchesDuration, STORAGE_PLACES} from "./vegetable.constants";
 import {useRemoveVegetable, useVegetables} from "./vegetable.hooks";
@@ -17,6 +18,7 @@ type Editing = Vegetable | null | undefined;
    dónde y cuánto se guarda cada una. Viene de la base y es igual para todos. */
 export const VegetablesPage = () => {
     const [vegetables, isLoading] = useVegetables();
+    const navigate = useNavigate();
     /* Solo un administrador cambia la guía: al resto no se le muestran las acciones. */
     const [{isAdmin}] = useProfile();
     const removeVegetable = useRemoveVegetable();
@@ -34,8 +36,13 @@ export const VegetablesPage = () => {
 
     const columns = useMemo((): ColumnDef<Vegetable>[] => [
         {
-            accessorKey: 'name', header: 'Verdura', meta: {width: '180px'},
-            cell: ({row}) => <Text size={'sm'} weight={'semiBold'}>{row.original.name}</Text>,
+            accessorKey: 'name', header: 'Verdura', meta: {width: '230px'},
+            cell: ({row}) => (
+                <div className={'flex items-center gap-[var(--consus-space-3)]'}>
+                    <Avatar name={row.original.name} src={row.original.photo || undefined} size={'md'}/>
+                    <Text size={'sm'} weight={'semiBold'}>{row.original.name}</Text>
+                </div>
+            ),
         },
         {accessorKey: 'avg', header: 'Promedio', meta: {align: 'right', width: '100px'}, cell: ({row}) => grams(row.original.avg)},
         {accessorKey: 'large', header: 'Grande', meta: {align: 'right', width: '90px'}, cell: ({row}) => grams(row.original.large)},
@@ -62,7 +69,8 @@ export const VegetablesPage = () => {
         ...(!isAdmin ? [] : [{
             id: 'actions', header: '', enableSorting: false, meta: {align: 'right', width: '150px'},
             cell: ({row}) => (
-                <div className={'flex justify-end gap-[var(--consus-space-1)]'}>
+                /* Los botones viven dentro de la fila: sin esto, el click (o Enter) también abriría el detalle. */
+                <div className={'flex justify-end gap-[var(--consus-space-1)]'} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
                     <Button size={'sm'} variant={'ghost'} intent={'neutral'} onClick={() => setEditing(row.original)}>Editar</Button>
                     <Button size={'sm'} variant={'ghost'} intent={'danger'} onClick={() => setRemoving(row.original)}>Quitar</Button>
                 </div>
@@ -70,9 +78,7 @@ export const VegetablesPage = () => {
         } as ColumnDef<Vegetable>]),
     ], [isAdmin]);
 
-    /* Con `paginated: false` la librería igual cuenta páginas de 10 y muestra el
-       paginador (sin recortar filas). Una sola página enorme lo esconde. */
-    const table = useDataTable({data, columns, paginated: true, pageSize: 1000, initialSorting: [{id: 'name', desc: false}]});
+    const table = useDataTable({data, columns, paginated: false, initialSorting: [{id: 'name', desc: false}]});
 
     const confirmRemove = () => {
         if (!removing) return;
@@ -112,7 +118,8 @@ export const VegetablesPage = () => {
                 </div>
                 <div className={'overflow-x-auto'}>
                     <div className={'min-w-[960px]'}>
-                        <Table table={table} isLoading={isLoading} emptyMessage={'Ninguna verdura coincide con los filtros.'}/>
+                        <Table table={table} isLoading={isLoading} emptyMessage={'Ninguna verdura coincide con los filtros.'}
+                               onRowClick={v => navigate(`/informacion/verduras/${v._id}`)}/>
                     </div>
                 </div>
             </Card>
