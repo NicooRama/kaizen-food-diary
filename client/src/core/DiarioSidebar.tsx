@@ -1,7 +1,7 @@
 import React, {useCallback, useMemo} from 'react';
 import {Link} from 'react-router-dom';
 import {AppSidebar, Button, fontAwesomeToIcon, Meter, SidebarNavSection, Text, useActiveSidebarButton} from '@consus/react-ui';
-import {faBowlFood, faCalendarDay, faCarrot, faChartLine, faClipboardList, faLeaf} from '@fortawesome/free-solid-svg-icons';
+import {faBowlFood, faCalendarDay, faCarrot, faChartLine, faClipboardList, faKitchenSet, faLeaf} from '@fortawesome/free-solid-svg-icons';
 import {setAuthorizationHeader} from './axios';
 import {useAuth0InitializeSession} from '../authentication/auth0Session.hooks';
 import {useIsAuthenticationLoading, useLoggedIn, useUserData} from '../authentication/authentication.hooks';
@@ -86,6 +86,7 @@ export const DiarioSidebar = ({children}: React.PropsWithChildren) => {
                 {id: 'dietas', to: '/dietas', label: 'Dietas', icon: fontAwesomeToIcon(faClipboardList)},
                 {id: 'platos', to: '/platos', label: 'Platos', icon: fontAwesomeToIcon(faBowlFood)},
                 {id: 'ingredientes', to: '/ingredientes', label: 'Ingredientes', icon: fontAwesomeToIcon(faCarrot)},
+                {id: 'utensilios', to: '/utensilios', label: 'Utensilios', icon: fontAwesomeToIcon(faKitchenSet)},
             ],
         },
         {

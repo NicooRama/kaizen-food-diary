@@ -10,6 +10,7 @@ import {DishesPage} from "./dishes/DishesPage";
 import {FoodsPage} from "./foods/FoodsPage";
 import {VegetablesPage} from "./info/VegetablesPage";
 import {VegetableDetailPage} from "./info/VegetableDetailPage";
+import {UtensilsPage} from "./utensils/UtensilsPage";
 
 const privateRoute = (path: string, element: ReactElement) => (
     <Route key={path} path={path} element={<RequireAuth>{element}</RequireAuth>}/>
@@ -25,6 +26,7 @@ export const Routes = () => (
             {privateRoute('/dietas', <DietsPage/>)}
             {privateRoute('/platos', <DishesPage/>)}
             {privateRoute('/ingredientes', <FoodsPage/>)}
+            {privateRoute('/utensilios', <UtensilsPage/>)}
             {privateRoute('/informacion/verduras', <VegetablesPage/>)}
             {privateRoute('/informacion/verduras/:id', <VegetableDetailPage/>)}
             <Route path='*' element={<Navigate to='/' replace/>}/>

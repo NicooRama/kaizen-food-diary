@@ -25,6 +25,7 @@ import {diaryRouter} from "./diary/diary.router";
 import {profileRouter} from "./profile/profile.router";
 import {seedRouter} from "./seed/seed.router";
 import {vegetableRouter} from "./vegetables/vegetable.router";
+import {utensilRouter} from "./utensils/utensil.router";
 import {seedVegetables} from "./vegetables/vegetable.seed";
 
 export const app = express();
@@ -50,6 +51,7 @@ api.use('/diary', diaryRouter);
 api.use('/profile', profileRouter);
 api.use('/seed', seedRouter);
 api.use('/vegetables', vegetableRouter);
+api.use('/utensils', utensilRouter);
 api.get("/health", (_, res) => {
     res.json({status: "UP"})
 });

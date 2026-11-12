@@ -239,6 +239,16 @@ describe('fotos en consus-storage', () => {
         expect(uploads()).toHaveLength(0);
     });
 
+    it('sube la foto de un utensilio a su carpeta y guarda el link', async () => {
+        const res = await request(app).post('/food-diary/api/utensils').set(AUTH)
+            .send({name: 'Tupper chico', type: 'tupper', weight: 95, photo: 'data:image/jpeg;base64,BBBB'});
+        expect(res.status).toBe(200);
+        expect(res.body.data.photo).toBe(stored(res.body.data._id));
+        const [url, init] = uploads()[0];
+        expect(String(url)).toBe('https://storage.test/api/storage/files/base64');
+        expect(JSON.parse(String(init?.body))).toMatchObject({name: res.body.data._id, data: 'data:image/jpeg;base64,BBBB', path: 'FoodDiary/Utensils'});
+    });
+
     it('si consus-storage falla, guarda la foto como vino', async () => {
         fetchMock.mockResolvedValue(new Response(JSON.stringify({message: 'caído'}), {status: 500}));
         const res = await request(app).post('/food-diary/api/foods').set(AUTH).send({...FOOD, photo: 'data:image/jpeg;base64,AAAA'});
@@ -326,5 +336,36 @@ describe('alta, edición y baja de verduras', () => {
         ]);
         expect(admin.body.isAdmin).toBe(true);
         expect(other.body.isAdmin).toBe(false);
+    });
+});
+
+describe('utensilios', () => {
+    it('crea, lista, edita y borra un utensilio', async () => {
+        const created = await request(app).post('/food-diary/api/utensils').set(AUTH)
+            .send({name: 'Olla grande', type: 'olla', weight: 1250});
+        expect(created.status).toBe(200);
+        const id = created.body.data._id;
+
+        const list = await request(app).get('/food-diary/api/utensils').set(AUTH);
+        expect(list.body.map(u => u.name)).toContain('Olla grande');
+
+        const updated = await request(app).patch(`/food-diary/api/utensils/${id}`).set(AUTH).send({weight: 1240.5});
+        expect(updated.body.data.weight).toBe(1240.5);
+
+        const removed = await request(app).delete(`/food-diary/api/utensils/${id}`).set(AUTH);
+        expect(removed.status).toBe(200);
+    });
+
+    it('exige nombre y peso', async () => {
+        const res = await request(app).post('/food-diary/api/utensils').set(AUTH).send({name: 'Taza'});
+        expect(res.status).toBe(400);
+    });
+
+    it('no deja ver ni editar los utensilios de otro usuario', async () => {
+        const created = await request(app).post('/food-diary/api/utensils').set(AUTH).send({name: 'Taza', type: 'taza', weight: 310});
+        const list = await request(app).get('/food-diary/api/utensils').set(OTHER_USER);
+        expect(list.body).toEqual([]);
+        const res = await request(app).patch(`/food-diary/api/utensils/${created.body.data._id}`).set(OTHER_USER).send({weight: 1});
+        expect(res.status).toBe(401);
     });
 });
