@@ -18,6 +18,8 @@ export const config = {
     mongoUri: process.env.MONGO_URI,
     logPath: process.env.LOG_PATH,
     serpApiKey: process.env.SERPAPI_API_KEY,
+    /** Orígenes de otros dominios que pueden llamar a la API (separados por coma). El cliente propio no lo necesita. */
+    corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean),
     /** consus-storage: donde se guardan las fotos (el mismo servicio que stockear). */
     storageApi: {
         url: process.env.STORAGE_API_URL,

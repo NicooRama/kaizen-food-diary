@@ -1,7 +1,7 @@
 import express, {Router} from 'express';
 import compression from "compression";
 import bodyParser from "body-parser";
-import cors from "cors";
+import {apiRateLimit, bodyParserErrorMiddleware, corsMiddleware, helmetMiddleware, paidApiRateLimit} from "./core/security";
 import * as path from "path";
 import * as fs from "fs";
 import {
@@ -32,15 +32,23 @@ export const app = express();
 
 const clientPath = path.join(__dirname, '../../client/dist');
 
+/* En producción hay un proxy adelante (nginx, y la red de Docker): se le cree el
+   X-Forwarded-For solo a ese, así el rate limit ve la IP real y no se puede falsear. */
+app.set('trust proxy', 'loopback, uniquelocal');
+
 app.use(logId);
-app.use(cors({credentials: true, origin: true}));
+app.use(helmetMiddleware);
+app.use(corsMiddleware);
 app.use(compression());
-app.use(bodyParser.urlencoded({extended: false}));
+app.use(bodyParser.urlencoded({extended: false, limit: '1mb'}));
 /* Las fotos viajan como data URL: un plato con foto pesa unas decenas de KB. */
 app.use(bodyParser.json({limit: '5mb'}));
 
 /* Todo vive bajo `config.basePath`: la API en `<base>/api` y el cliente en `<base>/`. */
 const api = Router();
+api.use(apiRateLimit);
+/* OpenAI y SerpApi cobran por pedido. */
+api.use(['/foods/photos', '/foods/macros', '/foods/photo-ai', '/dishes/photo-ai'], paidApiRateLimit);
 api.use('/foods', foodRouter);
 api.use('/dishes', dishRouter);
 api.use('/diets', dietRouter);
@@ -65,6 +73,7 @@ if (fs.existsSync(clientPath)) {
     app.get(new RegExp(`^${config.basePath}(?!/api/)(/.*)?$`), (_, res) => res.sendFile(path.join(clientPath, 'index.html')));
 }
 
+app.use(bodyParserErrorMiddleware);
 app.use(auth0ErrorMiddleware);
 app.use(createErrorHandlerMiddleware(logger));
 app.use(createDiarioErrorHandler(logger));

@@ -14,5 +14,9 @@ export const itemSchema = Joi.object({
 });
 
 /* Las fotos se guardan como data URL ya recortada a 320px en el cliente, o como
-   la URL de una imagen encontrada en internet. */
-export const photoSchema = Joi.string().max(600000).allow(null, '');
+   la URL de una imagen (Open Food Facts, Google Imágenes, consus-storage).
+   Cualquier otra cosa no es una foto. */
+export const photoSchema = Joi.alternatives(
+    Joi.string().max(600000).pattern(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/),
+    Joi.string().max(2000).uri({scheme: ['http', 'https']}),
+).allow(null, '');
