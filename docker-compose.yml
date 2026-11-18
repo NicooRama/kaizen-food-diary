@@ -10,7 +10,7 @@ services:
     container_name: diario-alimenticio-app
     restart: unless-stopped
     ports:
-      - "9665:8080"
+      - "127.0.0.1:9665:8080"
     env_file:
       - .env.production
     environment:
